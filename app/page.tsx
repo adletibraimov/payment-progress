@@ -52,6 +52,7 @@ export default function InstallmentCircle() {
   const totalPaid = paidAmount + initialPayment;
   const overallProgress = ((totalPaid / apartmentPrice) * 100).toFixed(1);
   const remainingAmount = totalAmount - paidAmount;
+  const apartmentRemaining = Math.max(0, apartmentPrice - totalPaid);
   const apartmentEuro = useMemo(() => exchangeRate ? apartmentPrice / exchangeRate.rate : null, [exchangeRate, apartmentPrice]);
 
   const startDate = new Date(2025, 6);
@@ -113,6 +114,7 @@ export default function InstallmentCircle() {
                 <tr><th scope="row">Первоначальный взнос</th><td>{money(initialPayment, "KZT")}</td><td>{exchangeRate ? money(initialPayment / exchangeRate.rate, "EUR") : "—"}</td></tr>
                 <tr><th scope="row">Ежемесячный платёж</th><td>{money(monthlyPayment, "KZT")}</td><td>{exchangeRate ? money(monthlyPayment / exchangeRate.rate, "EUR") : "—"}</td></tr>
                 <tr><th scope="row">Оплачено всего</th><td>{money(totalPaid, "KZT")}</td><td>{exchangeRate ? money(totalPaid / exchangeRate.rate, "EUR") : "—"}</td></tr>
+                <tr><th scope="row">Осталось оплатить</th><td>{money(apartmentRemaining, "KZT")}</td><td>{exchangeRate ? money(apartmentRemaining / exchangeRate.rate, "EUR") : "—"}</td></tr>
               </tbody>
             </table>
           </div>
@@ -130,11 +132,18 @@ export default function InstallmentCircle() {
           <div><p className="eyebrow">ГРАФИК</p><h2>Календарь платежей</h2></div>
           <div className="legend"><span className="legend-dot paid-dot" />Оплачено<span className="legend-dot future-dot" />Впереди</div>
         </div>
-        <div className="months-grid">
-          {monthDates.map((date, idx) => <div key={date} className={`month-cell ${idx < paidMonths ? "is-paid" : ""}`}>
-            <span className="month-number">{String(idx + 1).padStart(2, "0")}</span>
-            <span className="month-date">{date}</span>
-          </div>)}
+        <div className="payment-years">
+          {Array.from({ length: 4 }, (_, yearIndex) => <section className="payment-year" key={yearIndex}>
+            <div className="months-grid">
+              {monthDates.slice(yearIndex * 12, (yearIndex + 1) * 12).map((date, monthIndex) => {
+                const idx = yearIndex * 12 + monthIndex;
+                return <div key={date} className={`month-cell ${idx < paidMonths ? "is-paid" : ""}`}>
+                  <span className="month-number">{String(idx + 1).padStart(2, "0")}</span>
+                  <span className="month-date">{date}</span>
+                </div>;
+              })}
+            </div>
+          </section>)}
         </div>
       </section>
     </main>
