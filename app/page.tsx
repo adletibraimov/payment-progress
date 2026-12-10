@@ -1,7 +1,16 @@
 'use client'
-import { useEffect, useState } from "react";
+
+import { useEffect, useMemo, useState } from "react";
 // @ts-expect-error no types for this lib
 import Progress from "react-circle-progress-bar";
+
+type ExchangeRate = { rate: number; date: string };
+
+const money = (value: number, currency: string) => new Intl.NumberFormat("ru-RU", {
+  style: "currency",
+  currency,
+  maximumFractionDigits: currency === "EUR" ? 0 : 0,
+}).format(value);
 
 export default function InstallmentCircle() {
   const monthlyPayment = 426125;
@@ -11,87 +20,123 @@ export default function InstallmentCircle() {
   const initialPayment = 8766000;
 
   const [paidMonths, setPaidMonths] = useState(0);
+  const [exchangeRate, setExchangeRate] = useState<ExchangeRate | null>(null);
+  const [rateError, setRateError] = useState("");
+  const [isLoadingRate, setIsLoadingRate] = useState(false);
 
-useEffect(() => {
-  const now = new Date();
-  const start = new Date(2025, 6); // июль 2025
-  let monthsPassed = (now.getFullYear() - start.getFullYear()) * 12 +
-    (now.getMonth() - start.getMonth());
+  useEffect(() => {
+    const now = new Date();
+    const start = new Date(2025, 6);
+    let monthsPassed = (now.getFullYear() - start.getFullYear()) * 12 + now.getMonth() - start.getMonth();
+    if (now.getDate() >= 10) monthsPassed += 1;
+    setPaidMonths(Math.min(totalMonths, Math.max(0, monthsPassed)));
+  }, []);
 
-  // Если сегодня >= 15-го числа, считаем текущий месяц как оплаченный
-  if (now.getDate() >= 15) {
-    monthsPassed += 1;
-  }
-
-  if (monthsPassed < 0) monthsPassed = 0;
-  if (monthsPassed > totalMonths) monthsPassed = totalMonths;
-
-  setPaidMonths(monthsPassed);
-}, []);
-
+  const refreshRate = async () => {
+    setIsLoadingRate(true);
+    setRateError("");
+    try {
+      const response = await fetch("/api/exchange-rate", { cache: "no-store" });
+      if (!response.ok) throw new Error("Не удалось получить курс");
+      const data: ExchangeRate = await response.json();
+      setExchangeRate(data);
+    } catch {
+      setRateError("Не получилось обновить курс. Попробуйте ещё раз.");
+    } finally {
+      setIsLoadingRate(false);
+    }
+  };
 
   const paidAmount = paidMonths * monthlyPayment;
   const progress = ((paidAmount / totalAmount) * 100).toFixed(1);
   const totalPaid = paidAmount + initialPayment;
   const overallProgress = ((totalPaid / apartmentPrice) * 100).toFixed(1);
   const remainingAmount = totalAmount - paidAmount;
+  const apartmentEuro = useMemo(() => exchangeRate ? apartmentPrice / exchangeRate.rate : null, [exchangeRate, apartmentPrice]);
 
-  // Генерация массива дат для 48 месяцев
-  const startDate = new Date(2025, 6); // июль 2025
+  const startDate = new Date(2025, 6);
   const monthDates = Array.from({ length: totalMonths }, (_, i) => {
     const d = new Date(startDate.getFullYear(), startDate.getMonth() + i);
-    const month = (d.getMonth() + 1).toString().padStart(2, "0");
-    const year = d.getFullYear();
-    return `${month}/${year}`;
+    return `${d.toLocaleDateString("ru-RU", { month: "short" }).replace(".", "")} ${d.getFullYear()}`;
   });
 
   return (
-    <div className="p-4 mx-auto max-w-xs text-center">
-      <h2 className="text-xl font-bold mb-4">Оплачено: {paidMonths} из {totalMonths}</h2>
-      <Progress
-        progress={progress}
-        strokeWidth={6}
-        ballStrokeWidth={20}
-        reduction={0.25}
-        transitionDuration={0.8}
-        background="#e0e0e0"
-        gradient={[{ stop: 0.0, color: "#00bc9b" }, { stop: 1, color: "#5eaefd" }]}
-        className="mx-auto"
-        style={{ width: "300px", height: "300px" }}
-      />
-      <div className="mt-4 space-y-1 text-sm text-gray-700">
-        <p>
-          Всего:{" "}
-          <span className="font-semibold">{totalAmount.toLocaleString()} ₸</span>
-        </p>
-        <p>
-          Оплачено:{" "}
-          <span className="font-semibold">{paidAmount.toLocaleString()} ₸</span>
-        </p>
-        <p>
-          Осталось:{" "}
-          <span className="font-semibold">{remainingAmount.toLocaleString()} ₸</span>
-        </p>
-        <p className="text-gray-600 mb-10">Прогресс: <span className="font-semibold">{progress}%</span></p>
+    <main className="dashboard">
+      <header className="page-header">
+        <div>
+          <h1>Платёжный план</h1>
+          <p className="intro">Квартира в рассрочку · начало в июле 2025</p>
+        </div>
+        <div className="header-mark" aria-hidden="true">₸</div>
+      </header>
 
-        <p className="text-gray-600">Цена Квартиры: <span className="font-semibold">{apartmentPrice.toLocaleString()} ₸</span></p>
-        <p className="text-gray-600">Первоначалка: <span className="font-semibold">{initialPayment.toLocaleString()} ₸</span></p>
-        <p className="text-gray-600">Итого Оплачено: <span className="font-semibold">{totalPaid.toLocaleString()} ₸</span></p>
-        <p className="text-gray-600 mb-10">Общий прогресс: <span className="font-semibold">{overallProgress}%</span></p>
-      </div>
-
-      <div className="mt-6 grid grid-cols-6 gap-2 mb-20">
-        {monthDates.map((date, idx) => (
-          <div
-            key={idx}
-            className={`p-1 text-[9px] rounded text-center border ${
-              idx < paidMonths ? "bg-green-500 text-white border-green-600" : "bg-gray-200 text-gray-700 border-gray-300"
-            }`}
-          >
-            {date}
+      <section className="overview" aria-label="Прогресс оплаты">
+        <div className="progress-panel">
+          <div className="section-heading">
+            <div><p className="eyebrow">РАССРОЧКА</p><h2>План платежей</h2></div>
+            <span className="status-pill">{paidMonths} / {totalMonths} месяцев</span>
           </div>
-        ))}
-      </div>
-    </div>
+          <div className="progress-content">
+            <div className="circle-wrap">
+              <Progress progress={progress} strokeWidth={7} ballStrokeWidth={18} reduction={0.25} transitionDuration={0.8}
+                background="#e7e7e5" gradient={[{ stop: 0, color: "#45464a" }, { stop: 1, color: "#45464a" }]}
+                className="progress-circle" style={{ width: "240px", height: "240px" }} />
+            </div>
+            <div className="payment-summary">
+              <p className="summary-label">Уже выплачено по рассрочке</p>
+              <p className="summary-value">{money(paidAmount, "KZT")}</p>
+              <div className="summary-track"><span style={{ width: `${progress}%` }} /></div>
+              <p className="summary-foot"><strong>{progress}%</strong><span>плановой суммы</span></p>
+            </div>
+          </div>
+          <div className="stat-grid">
+            <article className="stat-card"><span>Всего по рассрочке</span><strong>{money(totalAmount, "KZT")}</strong></article>
+            <article className="stat-card"><span>Осталось выплатить</span><strong>{money(remainingAmount, "KZT")}</strong></article>
+            <article className="stat-card"><span>Ежемесячный платёж</span><strong>{money(monthlyPayment, "KZT")}</strong></article>
+          </div>
+        </div>
+
+        <aside className="apartment-panel">
+          <p className="eyebrow">СТОИМОСТЬ КВАРТИРЫ</p>
+          <h2>Общая оплата</h2>
+          <button className="refresh-button" type="button" onClick={refreshRate} disabled={isLoadingRate}>
+            <span className={isLoadingRate ? "refresh-icon spinning" : "refresh-icon"} aria-hidden="true">↻</span>
+            {isLoadingRate ? "Обновляем курс…" : exchangeRate ? "Обновить курс" : "Получить курс EUR"}
+          </button>
+          {exchangeRate && <p className="rate-note">1 € = {exchangeRate.rate.toLocaleString("ru-RU", { maximumFractionDigits: 2 })} ₸ · данные на {exchangeRate.date}</p>}
+          {rateError && <p className="rate-error" role="alert">{rateError}</p>}
+          <div className="price-table-wrap">
+            <table className="price-table">
+              <thead><tr><th>Наименование</th><th>В тенге</th><th>В евро</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Квартира</th><td>{money(apartmentPrice, "KZT")}</td><td>{apartmentEuro === null ? "—" : money(apartmentEuro, "EUR")}</td></tr>
+                <tr><th scope="row">Первоначальный взнос</th><td>{money(initialPayment, "KZT")}</td><td>{exchangeRate ? money(initialPayment / exchangeRate.rate, "EUR") : "—"}</td></tr>
+                <tr><th scope="row">Ежемесячный платёж</th><td>{money(monthlyPayment, "KZT")}</td><td>{exchangeRate ? money(monthlyPayment / exchangeRate.rate, "EUR") : "—"}</td></tr>
+                <tr><th scope="row">Оплачено всего</th><td>{money(totalPaid, "KZT")}</td><td>{exchangeRate ? money(totalPaid / exchangeRate.rate, "EUR") : "—"}</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div className="overall-progress">
+            <div className="overall-label"><span>Оплачено за квартиру</span><strong>{overallProgress}%</strong></div>
+            <div className="summary-track"><span style={{ width: `${overallProgress}%` }} /></div>
+            <p>Первоначальный взнос включён в общий прогресс</p>
+          </div>
+          <div className="initial-payment"><span>Первоначальный взнос</span><strong>{money(initialPayment, "KZT")}</strong></div>
+        </aside>
+      </section>
+
+      <section className="calendar-panel">
+        <div className="section-heading calendar-heading">
+          <div><p className="eyebrow">ГРАФИК</p><h2>Календарь платежей</h2></div>
+          <div className="legend"><span className="legend-dot paid-dot" />Оплачено<span className="legend-dot future-dot" />Впереди</div>
+        </div>
+        <div className="months-grid">
+          {monthDates.map((date, idx) => <div key={date} className={`month-cell ${idx < paidMonths ? "is-paid" : ""}`}>
+            <span className="month-number">{String(idx + 1).padStart(2, "0")}</span>
+            <span className="month-date">{date}</span>
+          </div>)}
+        </div>
+      </section>
+    </main>
   );
 }
