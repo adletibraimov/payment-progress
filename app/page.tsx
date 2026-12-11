@@ -123,7 +123,7 @@ export default function InstallmentCircle() {
             <div className="summary-track"><span style={{ width: `${overallProgress}%` }} /></div>
             <p>Первоначальный взнос включён в общий прогресс</p>
           </div>
-          <div className="initial-payment"><span>Первоначальный взнос</span><strong>{money(initialPayment, "KZT")}</strong></div>
+          {/* <div className="initial-payment"><span>Первоначальный взнос</span><strong>{money(initialPayment, "KZT")}</strong></div> */}
         </aside>
       </section>
 

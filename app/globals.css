@@ -89,8 +89,8 @@ body {
 .payment-year + .payment-year { margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--line); }
 .payment-year h3 { margin: 0 0 10px; color: var(--muted); font-size: 11px; font-weight: 650; letter-spacing: .04em; }
 .months-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-.month-cell { position: relative; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 4px; min-height: 49px; padding: 6px 7px; border: 1px solid #e8e8e6; border-radius: 7px; color: #202124; background: #fff; font-size: 11px; white-space: nowrap; }
-.month-number { position: absolute; top: 6px; right: 7px; color: #92949a; font-size: 9px; font-weight: 550; font-variant-numeric: tabular-nums; }
+.month-cell { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 49px; padding: 6px 7px; border: 1px solid #e8e8e6; border-radius: 7px; color: #202124; background: #fff; font-size: 11px; white-space: nowrap; }
+.month-number { position: absolute; top: 2px; right: 2px; color: #92949a; font-size: 9px; font-weight: 550; font-variant-numeric: tabular-nums; }
 .month-date { font-size: 11px; font-weight: 600; }
 .month-cell.is-paid { border-color: #d3d4d2; color: #202124; background: #eeeeec; }
 .month-cell.is-paid .month-number { color: #65676b; }
