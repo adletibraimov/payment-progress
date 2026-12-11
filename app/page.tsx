@@ -91,9 +91,9 @@ export default function InstallmentCircle() {
             </div>
           </div>
           <div className="stat-grid">
-            <article className="stat-card"><span>Всего по рассрочке</span><strong>{money(totalAmount, "KZT")}</strong></article>
-            <article className="stat-card"><span>Осталось выплатить</span><strong>{money(remainingAmount, "KZT")}</strong></article>
-            <article className="stat-card"><span>Ежемесячный платёж</span><strong>{money(monthlyPayment, "KZT")}</strong></article>
+            <article className="stat-card text-center"><span>Всего по рассрочке</span><strong>{money(totalAmount, "KZT")}</strong></article>
+            <article className="stat-card text-center"><span>Осталось выплатить</span><strong>{money(remainingAmount, "KZT")}</strong></article>
+            {/* <article className="stat-card"><span>Ежемесячный платёж</span><strong>{money(monthlyPayment, "KZT")}</strong></article> */}
           </div>
         </div>
 

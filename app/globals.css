@@ -49,8 +49,8 @@ body {
 .summary-track span { display: block; height: 100%; border-radius: inherit; background: #4a4c50; transition: width .6s ease; }
 .summary-foot { display: flex; gap: 8px; margin: 9px 0 0; color: var(--muted); font-size: 12px; }
 .summary-foot strong { color: #303236; }
-.stat-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--line); padding-top: 18px; gap: 8px; }
-.stat-card { display: grid; grid-template-rows: 2.8em auto; align-content: start; gap: 7px; min-width: 0; }
+.stat-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: 1px solid var(--line); padding-top: 18px; gap: 8px; }
+.stat-card { display: grid;  align-content: start; gap: 7px; min-width: 0; }
 .stat-card + .stat-card { border-left: 1px solid var(--line); padding-left: 9px; }
 .stat-card span, .initial-payment span { color: var(--muted); font-size: 11px; line-height: 1.4; }
 .stat-card strong { align-self: start; font-size: 12px; line-height: 1.25; white-space: nowrap; }
